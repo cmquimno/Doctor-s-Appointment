@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Join AuraHealth | Patient Registration</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+<body>
+
+
+
+<input type="checkbox" id="dark-mode-toggle" style="display: none;">
+
+
+
+<div class="app-container">
+
+    <label for="dark-mode-toggle" class="btn" style="position: absolute; top: 20px; right: 20px; background: rgba(255,255,255,0.1); font-size: 0.8rem;">🌓 Switch Theme</label>
+
+
+
+    <div class="register-card" style="max-width: 550px;">
+
+        <h2 style="text-align: center; margin-bottom: 5px;">Create Account</h2>
+
+        <p style="text-align: center; color: var(--sub-text); margin-bottom: 30px; font-size: 0.9rem;">Join our digital healthcare community today</p>
+
+
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% if messages %}
+
+                {% for category, message in messages %}
+
+                    <div class="flash-msg {{ category }}">{{ message }}</div>
+
+                {% endfor %}
+
+            {% endif %}
+
+        {% endwith %}
+
+
+
+        <form method="POST" class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+
+           
+
+            <div style="grid-column: span 2; padding: 12px; background: rgba(99, 102, 241, 0.1); border-radius: 12px; border-left: 4px solid var(--primary); font-weight: bold; font-size: 0.85rem; color: var(--primary);">👤 PERSONAL INFORMATION</div>
+
+
+
+            <div style="grid-column: span 2;">
+
+                <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 5px;">Full Name</label>
+
+                <input type="text" name="name" placeholder="John Doe" required>
+
+            </div>
+
+
+
+            <div>
+
+                <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 5px;">Username</label>
+
+                <input type="text" name="username" placeholder="jdoe24" required>
+
+            </div>
+
+
+
+            <div>
+
+                <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 5px;">Age</label>
+
+                <input type="number" name="age" placeholder="25" required>
+
+            </div>
+
+
+
+            <div style="grid-column: span 2;">
+
+                <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 5px;">Address</label>
+
+                <input type="text" name="address" placeholder="123 Health St, City" required>
+
+            </div>
+
+
+
+            <div style="grid-column: span 2; padding: 12px; background: rgba(99, 102, 241, 0.1); border-radius: 12px; border-left: 4px solid var(--primary); font-weight: bold; font-size: 0.85rem; color: var(--primary);">🔒 SECURITY</div>
+
+
+
+            <div style="grid-column: span 2;">
+
+                <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 5px;">Password</label>
+
+                <input type="password" name="password" placeholder="••••••••" required minlength="8">
+
+            </div>
+
+
+
+            <div style="grid-column: span 2; padding: 12px; background: rgba(99, 102, 241, 0.1); border-radius: 12px; border-left: 4px solid var(--primary); font-weight: bold; font-size: 0.85rem; color: var(--primary);">📅 INITIAL APPOINTMENT</div>
+
+
+
+            <div>
+
+                <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 5px;">Date</label>
+
+                <input type="date" name="date" required>
+
+            </div>
+
+
+
+            <div>
+
+                <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 5px;">Time Slot</label>
+
+                <select name="time" required>
+
+                    <option value="">Select...</option>
+
+                    <option>9:00 AM</option>
+
+                    <option>11:00 AM</option>
+
+                    <option>2:00 PM</option>
+
+                    <option>4:00 PM</option>
+
+                </select>
+
+            </div>
+
+
+
+            <div style="grid-column: span 2;">
+
+                <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 5px;">Consultation Type</label>
+
+                <select name="type" required>
+
+                    <option value="Regular Checkup">Regular Checkup</option>
+
+                    <option value="Emergency">Emergency</option>
+
+                    <option value="Follow-up">Follow-up</option>
+
+                </select>
+
+            </div>
+
+
+
+            <button type="submit" style="grid-column: span 2; margin-top: 10px;">Register & Book Appointment</button>
+
+        </form>
+
+
+
+        <div style="text-align: center; margin-top: 25px; font-size: 0.9rem;">
+
+            Already have an account? <a href="{{ url_for('login') }}" style="color: var(--primary); text-decoration: none; font-weight: bold;">Login here</a>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+</body>
+
+</html>

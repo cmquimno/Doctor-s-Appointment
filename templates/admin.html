@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | AuraHealth</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="app-container">
+    <div class="admin-wrapper">
+        <div class="header-section" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px;">
+            <div class="brand">
+                <h1 style="color: white; margin: 0;">Aura<span style="color: var(--primary); font-weight: 300;">Health</span> Admin</h1>
+            </div>
+            <div class="action-bar" style="display: flex; gap: 12px;">
+                <form action="/admin/approve_all" method="POST" style="display:inline;">
+                    <button type="submit" class="btn">✅ Approve All</button>
+                </form>
+                <a href="/logout" class="btn" style="background: transparent; border: 1px solid var(--danger); color: var(--danger);">Logout</a>
+            </div>
+        </div>
+
+        <form class="search-section" method="GET" action="/admin" style="display: flex; gap: 10px; margin-bottom: 30px;">
+            <input type="text" name="search" placeholder="Search by patient name or username..." value="{{ request.args.get('search', '') }}" style="flex-grow: 1; background: rgba(255,255,255,0.1); color: white; border: 1px solid var(--glass-border); padding: 12px; border-radius: 12px;">
+            <button type="submit" class="btn">Search</button>
+            {% if request.args.get('search') %}
+                <a href="/admin" class="btn" style="background: rgba(255,255,255,0.1);">Clear</a>
+            {% endif %}
+        </form>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="flash-msg {{ category }}">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <label style="color: var(--sub-text); font-size: 0.8rem; font-weight: bold;">TOTAL APPTS</label>
+                <div class="value" style="font-size: 2rem; color: white;">{{ stats.total }}</div>
+            </div>
+            <div class="stat-card">
+                <label style="color: var(--sub-text); font-size: 0.8rem; font-weight: bold;">PENDING</label>
+                <div class="value" style="font-size: 2rem; color: #fbbf24;">{{ stats.pending }}</div>
+            </div>
+            <div class="stat-card">
+                <label style="color: var(--sub-text); font-size: 0.8rem; font-weight: bold;">CONFIRMED</label>
+                <div class="value" style="font-size: 2rem; color: var(--success);">{{ stats.confirmed }}</div>
+            </div>
+        </div>
+
+        <div class="data-card">
+            <h2 style="margin-top: 0;">Active Appointments</h2>
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="text-align: left; border-bottom: 2px solid var(--border);">
+                        <th style="padding: 12px;">Patient</th>
+                        <th style="padding: 12px;">Date & Time</th>
+                        <th style="padding: 12px;">Type</th>
+                        <th style="padding: 12px;">Status</th>
+                        <th style="padding: 12px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if users %}
+                        {% for username, user in users.items() %}
+                            {% if user.appointments %}
+                                {% for appt in user.appointments %}
+                                <tr style="border-bottom: 1px solid var(--border);">
+                                    <td style="padding: 12px;">
+                                        <b style="display: block;">{{ user.name }}</b>
+                                        <small style="color: var(--sub-text);">@{{ username }}</small>
+                                    </td>
+                                    <td style="padding: 12px;">{{ appt.date }}<br><small>{{ appt.time }}</small></td>
+                                    <td style="padding: 12px;">{{ appt.type }}</td>
+                                    <td style="padding: 12px;">
+                                        <span class="status-pill {{ appt.status }}">{{ appt.status }}</span>
+                                    </td>
+                                    <td style="padding: 12px;">
+                                        {% if appt.status == 'Pending' %}
+                                            <a href="/approve/{{ username }}/{{ appt.id }}" style="color: var(--success); text-decoration: none; font-weight: bold; margin-right: 10px;">Confirm</a>
+                                            <a href="/reject/{{ username }}/{{ appt.id }}" style="color: var(--danger); text-decoration: none; font-weight: bold;">Cancel</a>
+                                        {% else %}
+                                            <span style="color: var(--sub-text); font-style: italic;">{{ appt.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr style="border-bottom: 1px solid var(--border); opacity: 0.6;">
+                                    <td style="padding: 12px;">
+                                        <b style="display: block;">{{ user.name }}</b>
+                                        <small>@{{ username }}</small>
+                                    </td>
+                                    <td colspan="4" style="padding: 12px; font-style: italic;">No appointments found for this user.</td>
+                                </tr>
+                            {% endif %}
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 40px; color: var(--sub-text);">
+                                {% if request.args.get('search') %}
+                                    No patients found matching "{{ request.args.get('search') }}".
+                                {% else %}
+                                    No patients registered in the system yet.
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

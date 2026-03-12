@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | AuraHealth</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        /* Keep only the specific Dashboard-only logic here */
+        .grid { display: grid; grid-template-columns: 1fr 2fr; gap: 30px; }
+        
+        .appt-item { 
+            background: rgba(99, 102, 241, 0.05); 
+            border-left: 5px solid var(--primary); 
+            padding: 20px; 
+            border-radius: 15px; 
+            margin-bottom: 15px; 
+        }
+        
+        .doc-note { 
+            background: rgba(99, 102, 241, 0.1); 
+            border: 1px dashed var(--primary); 
+            padding: 12px; 
+            border-radius: 10px; 
+            margin-top: 15px; 
+            font-size: 0.85rem; 
+            color: var(--primary); 
+        }
+
+        /* CSS-ONLY PROFILE MODAL LOGIC */
+        #profile-toggle { display: none; }
+        .profile-modal { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(8px); 
+            display: none; justify-content: center; align-items: center; z-index: 1000; 
+        }
+        #profile-toggle:checked ~ .profile-modal { display: flex; }
+
+        @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<input type="checkbox" id="profile-toggle">
+<div class="profile-modal">
+    <div class="data-card" style="width: 90%; max-width: 400px; box-shadow: 0 0 50px rgba(0,0,0,0.5);">
+        <h3 style="margin-top: 0;">✏️ Edit Profile</h3>
+        <form action="/profile/update" method="POST">
+            <label>Full Name</label>
+            <input type="text" name="name" value="{{ user.name }}" required>
+            <label>Age</label>
+            <input type="number" name="age" value="{{ user.age }}" required>
+            <label>Address</label>
+            <input type="text" name="address" value="{{ user.address }}" required>
+            <button type="submit" class="btn" style="width: 100%; margin-top: 10px;">Save Changes</button>
+        </form>
+        <label for="profile-toggle" class="btn" style="background: var(--sub-text); width: 100%; margin-top: 10px; text-align: center;">Cancel</label>
+    </div>
+</div>
+
+<div class="app-container">
+    <div class="dashboard-wrapper">
+        <div class="header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; width: 100%;">
+            <h1 style="color: white; margin: 0;">Welcome, {{ user.name }}</h1>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <label for="profile-toggle" class="btn" style="background: rgba(255,255,255,0.1); cursor: pointer;">👤 Profile</label>
+                <a href="/export" class="btn" style="background: rgba(255,255,255,0.1);">📥 Export</a>
+                <a href="/logout" style="color: #f87171; text-decoration: none; font-weight: 700; font-size: 0.9rem;">Logout</a>
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            {% for msg in messages %}
+              <div class="flash-msg success" style="background: rgba(34, 197, 94, 0.2); color: #bbf7d0; border: 1px solid var(--success);">{{ msg }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div class="grid">
+            <div class="sidebar">
+                <div class="data-card">
+                    <h3 style="margin-top: 0;">📋 Patient Info</h3>
+                    <p style="margin: 5px 0;"><strong>Age:</strong> {{ user.age }}</p>
+                    <p style="margin: 5px 0;"><strong>Address:</strong> {{ user.address }}</p>
+                    
+                    <div style="margin-top: 20px; display: flex; flex-direction: column; gap: 8px;">
+                        <div style="background: rgba(99, 102, 241, 0.05); padding: 12px; border-radius: 12px; border: 1px solid var(--border);">
+                            <span style="font-size: 0.8rem; color: var(--sub-text);">Appointments:</span>
+                            <strong style="float: right;">{{ appointments|length }}</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="data-card">
+                    <h3 style="margin-top: 0;">📅 New Booking</h3>
+                    <form action="/book" method="POST">
+                        <input type="date" name="date" required>
+                        <select name="time" required>
+                            <option>9:00 AM</option>
+                            <option>11:00 AM</option>
+                            <option>2:00 PM</option>
+                            <option>4:00 PM</option>
+                        </select>
+                        <select name="type" required>
+                            <option>Checkup</option>
+                            <option>Follow-up</option>
+                            <option>Consultation</option>
+                        </select>
+                        <button type="submit" class="btn" style="width: 100%; margin-top: 10px;">Request Now</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="main">
+                <div class="data-card">
+                    <h3 style="margin-top: 0;">Appointment History</h3>
+                    <form method="GET" action="/dashboard" style="display: flex; gap: 10px; margin-bottom: 20px;">
+                        <input type="date" name="date" style="flex: 2;">
+                        <select name="type" style="flex: 2;">
+                            <option value="">All Types</option>
+                            <option value="Checkup">Checkup</option>
+                            <option value="Follow-up">Follow-up</option>
+                            <option value="Consultation">Consultation</option>
+                        </select>
+                        <button type="submit" class="btn" style="flex: 1;">Filter</button>
+                    </form>
+
+                    <div class="appt-list">
+                        {% if appointments %}
+                            {% for appt in appointments %}
+                            <div class="appt-item">
+                                <div style="display: flex; justify-content: space-between; align-items: start;">
+                                    <div>
+                                        <strong style="font-size: 1.1rem; color: var(--text);">{{ appt.date }}</strong><br>
+                                        <span style="color: var(--sub-text); font-size: 0.9rem;">{{ appt.time }} • {{ appt.type }}</span>
+                                    </div>
+                                    <span class="status-pill {{ appt.status }}">{{ appt.status }}</span>
+                                </div>
+                                
+                                {% if appt.admin_notes %}
+                                <div class="doc-note">
+                                    <strong>🩺 Doctor's Feedback:</strong><br>
+                                    {{ appt.admin_notes }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div style="text-align: center; padding: 40px; color: var(--sub-text);">
+                                <p>No appointments found.</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
