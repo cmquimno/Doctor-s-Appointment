@@ -42,28 +42,23 @@ def register():
         password = request.form.get("password", "")
         name = request.form.get("name", "").strip()
         address = request.form.get("address", "").strip()
+        age_val = request.form.get("age", "").strip()
         appt_date = request.form.get("date", "")
         appt_time = request.form.get("time", "")
         appt_type = request.form.get("type", "")
 
-        # --- Age Validation Logic (Criterion 4) ---
+        # Prevent empty fields manually
+        if not all([username, password, name, address, age_val, appt_date, appt_time, appt_type]):
+            flash("All fields are required.", "error")
+            return render_template("register.html")
+
         try:
-            age_val = request.form.get("age", "")
-            if not age_val:
-                flash("Age field cannot be empty.", "error")
-                return render_template("register.html")
-            
             age = int(age_val)
             if age < 1 or age > 120:
                 flash("Invalid Age! Please enter an age between 1 and 120.", "error")
                 return render_template("register.html")
         except ValueError:
             flash("Age must be a whole number.", "error")
-            return render_template("register.html")
-
-        # --- Manual Empty Field Check (No 'required' attribute) ---
-        if not all([username, password, name, address, appt_date, appt_time]):
-            flash("All fields are required.", "error")
             return render_template("register.html")
 
         if username in users:
@@ -138,58 +133,67 @@ def login():
 def dashboard():
     if "username" not in session: return redirect(url_for("login"))
     user_data = users[session["username"]]
-    
-    filter_date = request.args.get("date")
-    filter_type = request.args.get("type")
-    
-    filtered_appts = user_data["appointments"]
-    if filter_date:
-        filtered_appts = [a for a in filtered_appts if a["date"] == filter_date]
-    if filter_type:
-        filtered_appts = [a for a in filtered_appts if a["type"] == filter_type]
-        
-    return render_template("dashboard.html", user=user_data, appointments=filtered_appts)
+    return render_template("dashboard.html", user=user_data, appointments=user_data["appointments"])
 
 @app.route("/profile/update", methods=["POST"])
 def update_profile():
     if "username" not in session: return redirect(url_for("login"))
-    u = users[session["username"]]
     
-    # Age Validation for profile updates
+    old_username = session["username"]
+    new_username = request.form.get("username", "").strip().lower()
+    new_password = request.form.get("password", "").strip()
+    new_name = request.form.get("name", "").strip()
+    new_address = request.form.get("address", "").strip()
+    new_age_input = request.form.get("age", "").strip()
+
+    # Week 3: Prevent empty fields manually
+    if not all([new_username, new_password, new_name, new_address, new_age_input]):
+        flash("Update failed: All fields must be filled.", "error")
+        return redirect(url_for("dashboard"))
+
     try:
-        age_input = request.form.get("age")
-        if age_input:
-            new_age = int(age_input)
-            if 1 <= new_age <= 120:
-                u["age"] = new_age
-            else:
-                flash("Age must be between 1 and 120.", "error")
-                return redirect(url_for("dashboard"))
+        new_age = int(new_age_input)
+        if not (1 <= new_age <= 120):
+            flash("Age must be between 1 and 120.", "error")
+            return redirect(url_for("dashboard"))
     except ValueError:
         flash("Invalid age format.", "error")
         return redirect(url_for("dashboard"))
 
-    u["name"] = request.form.get("name")
-    u["address"] = request.form.get("address")
-    flash("Profile Updated!", "success")
+    if new_username != old_username and new_username in users:
+        flash("Username already taken.", "error")
+        return redirect(url_for("dashboard"))
+
+    # Update Data logic for renamed key
+    user_data = users.pop(old_username)
+    user_data["password"] = new_password
+    user_data["name"] = new_name
+    user_data["address"] = new_address
+    user_data["age"] = new_age
+    
+    users[new_username] = user_data
+    session["username"] = new_username
+    
+    flash("Profile and credentials updated!", "success")
     return redirect(url_for("dashboard"))
 
 @app.route("/book", methods=["POST"])
 def book_appointment():
     global appointment_id_counter
     if "username" not in session: return redirect(url_for("login"))
-    
-    date = request.form.get("date")
-    time = request.form.get("time")
-    if not date or not time:
-        flash("Please select a valid date and time.", "error")
+    date = request.form.get("date", "").strip()
+    time = request.form.get("time", "").strip()
+    appt_type = request.form.get("type", "").strip()
+
+    if not date or not time or not appt_type:
+        flash("Booking failed: Please select date, time, and type.", "error")
         return redirect(url_for("dashboard"))
 
     new_appt = {
         "id": appointment_id_counter,
         "date": date,
         "time": time,
-        "type": request.form.get("type"),
+        "type": appt_type,
         "status": "Pending",
         "admin_notes": ""
     }
@@ -198,6 +202,46 @@ def book_appointment():
     flash("Appointment Booked!", "success")
     return redirect(url_for("dashboard"))
 
+@app.route("/edit_appointment/<int:appt_id>", methods=["GET", "POST"])
+def edit_appointment(appt_id):
+    if "username" not in session: return redirect(url_for("login"))
+    user_appts = users[session["username"]]["appointments"]
+    appt = next((a for a in user_appts if a["id"] == appt_id), None)
+    
+    if request.method == "POST":
+        date = request.form.get("date", "").strip()
+        time = request.form.get("time", "").strip()
+        appt_type = request.form.get("type", "").strip()
+
+        if not date or not time or not appt_type:
+            flash("Update failed: Details cannot be empty.", "error")
+            return render_template("edit_appointment.html", appt=appt)
+        
+        appt["date"] = date
+        appt["time"] = time
+        appt["type"] = appt_type
+        flash("Appointment updated!", "success")
+        return redirect(url_for("dashboard"))
+    
+    return render_template("edit_appointment.html", appt=appt)
+
+@app.route("/delete_appointment/<int:appt_id>")
+def delete_appointment(appt_id):
+    if "username" not in session and not session.get("admin"):
+        return redirect(url_for("login"))
+    
+    if session.get("admin"):
+        for uname in users:
+            users[uname]["appointments"] = [a for a in users[uname]["appointments"] if a["id"] != appt_id]
+        flash(f"Appointment #{appt_id} deleted.", "success")
+        return redirect(url_for("admin_panel"))
+
+    if "username" in session:
+        u_appts = users[session["username"]]["appointments"]
+        users[session["username"]]["appointments"] = [a for a in u_appts if a["id"] != appt_id]
+        flash("Appointment removed.", "success")
+        return redirect(url_for("dashboard"))
+
 # -------------------------
 # ADMIN ROUTES
 # -------------------------
@@ -205,10 +249,10 @@ def book_appointment():
 @app.route("/admin")
 def admin_panel():
     if not session.get("admin"): return redirect(url_for("login"))
-    
     search_q = request.args.get("search", "").lower()
+    
     filtered_users = {k: v for k, v in users.items() if search_q in v['name'].lower() or search_q in k} if search_q else users
-
+        
     stats = {"total": 0, "pending": 0, "confirmed": 0}
     for u in users.values():
         for a in u["appointments"]:
@@ -230,6 +274,32 @@ def reject_appt(username, appt_id):
     if not session.get("admin"): return redirect(url_for("login"))
     for a in users.get(username, {}).get("appointments", []):
         if a["id"] == appt_id: a["status"] = "Cancelled"
+    return redirect(url_for("admin_panel"))
+
+@app.route("/admin/edit_user/<username>", methods=["POST"])
+def admin_edit_user(username):
+    if not session.get("admin"): return redirect(url_for("login"))
+    new_username = request.form.get("new_username", "").strip().lower()
+    new_status = request.form.get("status", "").strip()
+
+    if not new_username:
+        flash("Username cannot be empty.", "error")
+        return redirect(url_for("admin_panel"))
+
+    if username in users:
+        user_data = users.pop(username)
+        user_data["locked"] = (new_status == "Locked")
+        users[new_username] = user_data
+        flash(f"User updated to {new_username}.", "success")
+    
+    return redirect(url_for("admin_panel"))
+
+@app.route("/admin/delete_user/<username>")
+def admin_delete_user(username):
+    if not session.get("admin"): return redirect(url_for("login"))
+    if username in users:
+        del users[username]
+        flash(f"User {username} deleted.", "success")
     return redirect(url_for("admin_panel"))
 
 @app.route("/admin/approve_all", methods=["POST"])

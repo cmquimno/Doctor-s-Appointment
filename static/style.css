@@ -1,344 +1,186 @@
-/* =====================================
-
-   AURAHEALTH PREMIUM DESIGN SYSTEM
-
-   Fixed for Admin & Patient Dashboards
-
-   ===================================== */
-
-
-
 :root {
-
     --primary: #6366f1;
-
     --primary-hover: #4f46e5;
-
+    /* Dark Theme Defaults (Initial State) */
     --bg: #0f172a;
-
-    --card-bg: #ffffff;
-
-    --text: #1e293b;
-
-    --sub-text: #64748b;
-
-    --border: #e2e8f0;
-
+    --card-bg: #1e293b;
+    --text: #f8fafc;
+    --sub-text: #94a3b8;
+    --border: #334155;
     --success: #22c55e;
-
     --danger: #ef4444;
-
     --glass-border: rgba(255, 255, 255, 0.1);
-
+    --input-bg: rgba(255, 255, 255, 0.05);
+    /* NEW: For icon/dropdown visibility */
+    --date-icon-invert: 1; 
 }
 
-
-
-/* ================= BODY & GLOBAL ================= */
+/* Light Theme (Triggered by Checkbox) */
+#dark-mode-toggle:checked ~ .app-container {
+    --bg: #f8fafc;
+    --card-bg: #ffffff;
+    --text: #1e293b;
+    --sub-text: #64748b;
+    --border: #e2e8f0;
+    --input-bg: #ffffff;
+    --glass-border: rgba(0, 0, 0, 0.05);
+    /* NEW: For icon/dropdown visibility */
+    --date-icon-invert: 0;
+}
 
 body {
-
     margin: 0;
-
     font-family: 'Inter', -apple-system, sans-serif;
-
     background: var(--bg);
-
-    color: #ffffff; /* Default body text to white for the dark background */
-
-    transition: background 0.4s ease;
-
+    color: var(--text);
+    transition: background 0.4s ease, color 0.4s ease;
     min-height: 100vh;
-
 }
-
-
-
-/* Background Wrapper */
 
 .app-container {
-
     min-height: 100vh;
-
     width: 100%;
-
     display: flex;
-
     flex-direction: column;
-
     align-items: center;
-
     padding: 40px 0;
-
-    background: radial-gradient(circle at top right, #4f46e5, transparent 40%),
-
-                radial-gradient(circle at bottom left, #06b6d4, transparent 40%),
-
-                #0f172a;
-
+    background: radial-gradient(circle at top right, #4f46e522, transparent 40%),
+                radial-gradient(circle at bottom left, #06b6d422, transparent 40%),
+                var(--bg);
     box-sizing: border-box;
-
+    transition: background 0.4s ease;
 }
 
-
-
-/* ================= LAYOUT WRAPPERS ================= */
-
-.admin-wrapper, .dashboard-wrapper {
-
-    width: 95%;
-
-    max-width: 1100px;
-
-    margin: 0 auto;
-
+/* Fix for all text elements to ensure they aren't invisible */
+h1, h2, h3, h4, label, p, strong, b {
+    color: var(--text);
+    transition: color 0.4s ease;
 }
-
-
-
-/* ================= CARDS ================= */
 
 .register-card, .login-card, .data-card, .dashboard-card {
-
     background: var(--card-bg);
-
-    color: var(--text); /* Forces dark text inside white cards */
-
+    color: var(--text);
     padding: 30px;
-
     border-radius: 24px;
-
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-
-    border: 1px solid var(--glass-border);
-
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    border: 1px solid var(--border);
     margin-bottom: 30px;
-
+    transition: all 0.4s ease;
 }
 
-
-
-/* Ensure headings inside cards are visible */
-
-.data-card h2, .dashboard-card h2 {
-
-    color: var(--text);
-
-    margin-top: 0;
-
-}
-
-
-
-/* ================= TABLES ================= */
-
-table {
-
-    width: 100%;
-
-    border-collapse: collapse;
-
-    margin-top: 15px;
-
-}
-
-
-
-th {
-
-    text-align: left;
-
-    padding: 12px;
-
-    color: var(--sub-text);
-
-    border-bottom: 2px solid var(--border);
-
-    font-size: 0.85rem;
-
-    text-transform: uppercase;
-
-}
-
-
-
-td {
-
-    padding: 12px;
-
-    border-bottom: 1px solid var(--border);
-
-    color: var(--text);
-
-}
-
-
-
-/* ================= INPUTS ================= */
-
+/* Fix for Invisible Passwords and Inputs */
 input, select, textarea {
-
     width: 100%;
-
     padding: 12px 16px;
-
     border: 2px solid var(--border);
-
     border-radius: 12px;
-
-    background: white;
-
-    color: #1e293b;
-
+    background: var(--input-bg);
+    color: var(--text); 
     font-size: 0.95rem;
-
     box-sizing: border-box;
-
     margin-bottom: 10px;
-
+    transition: all 0.3s ease;
 }
 
-
-
-.search-input {
-
-    background: rgba(255, 255, 255, 0.1);
-
-    border: 1px solid var(--glass-border);
-
-    color: white;
-
+/* FIXED: Target the options inside the dropdown to prevent ghost text */
+select option {
+    background-color: var(--card-bg);
+    color: var(--text);
 }
 
-
-
-/* ================= BUTTONS ================= */
-
-button, .btn {
-
-    background: var(--primary);
-
-    color: white;
-
-    border: none;
-
-    padding: 12px 24px;
-
-    border-radius: 12px;
-
-    font-size: 0.95rem;
-
-    font-weight: 700;
-
+/* FIXED: Ensures the date picker icon is visible in both modes */
+input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(var(--date-icon-invert));
     cursor: pointer;
-
-    transition: 0.3s;
-
-    text-decoration: none;
-
-    display: inline-block;
-
 }
 
+input:focus, select:focus {
+    border-color: var(--primary);
+    outline: none;
+}
 
+/* --- BUTTON STYLES --- */
+button, .btn {
+    background: var(--primary);
+    color: white !important; 
+    border: none;
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.3s;
+    text-decoration: none;
+    display: inline-block;
+    text-align: center;
+}
 
 button:hover, .btn:hover {
-
     background: var(--primary-hover);
-
     transform: translateY(-2px);
-
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
 }
 
+/* NEW: Secondary Button (Used for Theme/Clear) */
+.btn-secondary {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text) !important;
+}
 
+/* NEW: Outline Danger Button (Used for Logout) */
+.btn-outline-danger {
+    background: transparent;
+    border: 1px solid var(--danger);
+    color: var(--danger) !important;
+}
 
-/* ================= STATUS PILLS ================= */
+/* --- LIGHT MODE BUTTON OVERRIDES --- */
+#dark-mode-toggle:checked ~ .app-container .btn-secondary {
+    background: #e2e8f0; /* Darker gray for contrast on white */
+    color: #1e293b !important;
+}
 
+#dark-mode-toggle:checked ~ .app-container .btn-outline-danger {
+    background: #fee2e2; /* Soft red background so it doesn't disappear */
+    border-color: var(--danger);
+}
+
+/* Flash Messages */
+.flash-msg {
+    padding: 15px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    text-align: center;
+    font-weight: 600;
+    border: 1px solid transparent;
+}
+
+.error { 
+    background: rgba(239, 68, 68, 0.1); 
+    color: var(--danger); 
+    border-color: var(--danger); 
+}
+
+.success { 
+    background: rgba(34, 197, 94, 0.1); 
+    color: var(--success); 
+    border-color: var(--success); 
+}
+
+/* Status Pills */
 .status-pill {
-
-    padding: 4px 10px;
-
+    padding: 4px 12px;
     border-radius: 20px;
-
-    font-size: 0.7rem;
-
+    font-size: 0.75rem;
     font-weight: 800;
-
     text-transform: uppercase;
-
-    display: inline-block;
-
 }
-
-
 
 .Pending { background: #fef3c7; color: #92400e; }
-
 .Confirmed { background: #dcfce7; color: #166534; }
-
 .Cancelled { background: #fee2e2; color: #991b1b; }
 
-
-
-/* ================= STATS ================= */
-
-.stats-grid {
-
-    display: grid;
-
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-
-    gap: 20px;
-
-    margin-bottom: 30px;
-
-    width: 100%;
-
-}
-
-
-
-.stat-card {
-
-    background: rgba(255, 255, 255, 0.05);
-
-    backdrop-filter: blur(10px);
-
-    padding: 20px;
-
-    border-radius: 20px;
-
-    border: 1px solid var(--glass-border);
-
-}
-
-
-
-/* ================= FLASH MESSAGES ================= */
-
-.flash-msg {
-
-    padding: 15px;
-
-    border-radius: 12px;
-
-    margin-bottom: 20px;
-
-    text-align: center;
-
-}
-
-.error { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid var(--danger); }
-
-.success { background: rgba(34, 197, 94, 0.2); color: #bbf7d0; border: 1px solid var(--success); }
-
-
-
-/* ================= MOBILE ================= */
-
 @media (max-width: 600px) {
-
     .stats-grid { grid-template-columns: 1fr; }
-
+    .grid { grid-template-columns: 1fr !important; }
 }
-

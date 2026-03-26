@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Appointment | AuraHealth</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<input type="checkbox" id="dark-mode-toggle" style="display: none;">
+
+<div class="app-container" style="display: flex; justify-content: center; align-items: center; min-height: 100vh;">
+    <div class="data-card" style="width: 100%; max-width: 450px; padding: 40px;">
+        
+        <div style="margin-bottom: 30px;">
+            <h2 style="margin: 0; color: var(--text);">✏️ Update Appointment</h2>
+            <p style="color: var(--sub-text); font-size: 0.9rem;">Modify your booking details below</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="flash-msg {{ category }}" style="margin-bottom: 20px;">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form method="POST">
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; color: var(--sub-text); font-size: 0.85rem;">Appointment Date</label>
+                <input type="date" name="date" value="{{ appt.date }}" required>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; color: var(--sub-text); font-size: 0.85rem;">Preferred Time</label>
+                <select name="time" required>
+                    <option value="" disabled>Select Time</option>
+                    <option {% if appt.time == '9:00 AM' %}selected{% endif %}>9:00 AM</option>
+                    <option {% if appt.time == '11:00 AM' %}selected{% endif %}>11:00 AM</option>
+                    <option {% if appt.time == '2:00 PM' %}selected{% endif %}>2:00 PM</option>
+                    <option {% if appt.time == '4:00 PM' %}selected{% endif %}>4:00 PM</option>
+                </select>
+            </div>
+
+            <div style="margin-bottom: 30px;">
+                <label style="display: block; margin-bottom: 8px; color: var(--sub-text); font-size: 0.85rem;">Consultation Type</label>
+                <select name="type" required>
+                    <option value="" disabled>Select Type</option>
+                    <option {% if appt.type == 'Checkup' %}selected{% endif %}>Checkup</option>
+                    <option {% if appt.type == 'Follow-up' %}selected{% endif %}>Follow-up</option>
+                    <option {% if appt.type == 'Consultation' %}selected{% endif %}>Consultation</option>
+                </select>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                <button type="submit" class="btn" style="width: 100%; padding: 14px;">Update Appointment</button>
+                
+                <a href="/dashboard" class="btn btn-secondary" style="text-align: center; text-decoration: none; font-size: 0.9rem; padding: 10px;">Cancel and Go Back</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+</body>
+</html>
