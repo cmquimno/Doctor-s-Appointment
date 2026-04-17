@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard | AuraHealth</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
     <style>
         .grid { display: grid; grid-template-columns: 1fr 2fr; gap: 30px; }
         .appt-item { 
@@ -34,7 +36,7 @@
         }
         #profile-toggle:checked ~ .profile-modal { display: flex; }
         
-        .action-link { font-size: 0.8rem; text-decoration: none; font-weight: bold; transition: 0.2s; }
+        .action-link { font-size: 0.8rem; text-decoration: none; font-weight: bold; transition: 0.2s; cursor: pointer; }
         .action-link:hover { text-decoration: underline; }
         
         @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
@@ -153,10 +155,10 @@
                                         
                                         <div style="margin-top: 12px; display: flex; gap: 12px; justify-content: flex-end;">
                                             <a href="/edit_appointment/{{ appt.id }}" class="action-link" style="color: var(--primary);">Edit</a>
-                                            <a href="/delete_appointment/{{ appt.id }}" 
+                                            <a href="javascript:void(0);" 
                                                class="action-link" 
                                                style="color: var(--danger);" 
-                                               onclick="return confirm('Are you sure you want to cancel this appointment?')">Delete</a>
+                                               onclick="confirmDelete('/delete_appointment/{{ appt.id }}')">Delete</a>
                                         </div>
                                     </div>
                                 </div>
@@ -177,6 +179,27 @@
         </div>
     </div>
 </div>
+
+<script>
+function confirmDelete(url) {
+    Swal.fire({
+        title: 'Cancel Appointment?',
+        text: "Are you sure you want to remove this schedule? This cannot be undone.",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444', // Match your danger color
+        cancelButtonColor: '#6366f1',  // Match your primary color
+        confirmButtonText: 'Yes, Cancel it',
+        cancelButtonText: 'No, keep it',
+        background: '#1e293b',         // Dark theme background
+        color: '#f8fafc'               // Light text color
+    }).then((result) => {
+        if (result.isConfirmed) {
+            window.location.href = url;
+        }
+    })
+}
+</script>
 
 </body>
 </html>

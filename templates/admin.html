@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard | AuraHealth</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body>
 
@@ -70,6 +71,7 @@
                             <th style="padding: 12px;">Date & Time</th>
                             <th style="padding: 12px;">Type</th>
                             <th style="padding: 12px;">Status</th>
+                            <th style="padding: 12px;">Doctor's Message</th>
                             <th style="padding: 12px;">Actions</th>
                         </tr>
                     </thead>
@@ -88,15 +90,26 @@
                                         <td style="padding: 12px;">
                                             <span class="status-pill {{ appt.status }}">{{ appt.status }}</span>
                                         </td>
+                                        
                                         <td style="padding: 12px;">
-                                            <div style="display: flex; gap: 10px;">
-                                                {% if appt.status == 'Pending' %}
-                                                    <a href="/approve/{{ username }}/{{ appt.id }}" style="color: var(--success); text-decoration: none; font-weight: bold; font-size: 0.85rem;">Confirm</a>
-                                                    <a href="/reject/{{ username }}/{{ appt.id }}" style="color: #f87171; text-decoration: none; font-weight: bold; font-size: 0.85rem;">Reject</a>
-                                                {% endif %}
-                                                <a href="/delete_appointment/{{ appt.id }}" 
-                                                   onclick="return confirm('Delete this appointment?')"
-                                                   style="color: var(--danger); text-decoration: none; font-weight: bold; font-size: 0.85rem;">Delete</a>
+                                            <form action="/admin/add_note/{{ username }}/{{ appt.id }}" method="POST" style="display: flex; flex-direction: column; gap: 5px;">
+                                                <textarea name="note" placeholder="Type a message..." 
+                                                          style="width: 150px; font-size: 0.75rem; padding: 5px; border-radius: 6px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); resize: vertical; min-height: 40px;">{{ appt.admin_notes }}</textarea>
+                                                <button type="submit" class="btn" style="padding: 2px 8px; font-size: 0.65rem; width: fit-content;">Save</button>
+                                            </form>
+                                        </td>
+
+                                        <td style="padding: 12px;">
+                                            <div style="display: flex; flex-direction: column; gap: 5px;">
+                                                <div style="display: flex; gap: 10px;">
+                                                    {% if appt.status == 'Pending' %}
+                                                        <a href="/approve/{{ username }}/{{ appt.id }}" style="color: var(--success); text-decoration: none; font-weight: bold; font-size: 0.85rem;">Confirm</a>
+                                                        <a href="/reject/{{ username }}/{{ appt.id }}" style="color: #f87171; text-decoration: none; font-weight: bold; font-size: 0.85rem;">Reject</a>
+                                                    {% endif %}
+                                                </div>
+                                                <a href="javascript:void(0);" 
+                                                   onclick="confirmAction('/delete_appointment/{{ appt.id }}', 'Delete this appointment?')"
+                                                   style="color: var(--danger); text-decoration: none; font-weight: bold; font-size: 0.85rem; cursor: pointer;">Delete</a>
                                             </div>
                                         </td>
                                     </tr>
@@ -128,8 +141,8 @@
                             </td>
                             <td style="padding: 12px;">
                                 <form action="/admin/edit_user/{{ username }}" method="POST" style="display: flex; gap: 10px; align-items: center;">
-                                    <input type="text" name="new_username" value="{{ username }}" style="padding: 5px; width: 120px; font-size: 0.85rem;">
-                                    <select name="status" style="padding: 5px; font-size: 0.85rem;">
+                                    <input type="text" name="new_username" value="{{ username }}" style="padding: 5px; width: 120px; font-size: 0.85rem; border-radius: 4px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text);">
+                                    <select name="status" style="padding: 5px; font-size: 0.85rem; border-radius: 4px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text);">
                                         <option value="Active" {% if not user.locked %}selected{% endif %}>Active</option>
                                         <option value="Locked" {% if user.locked %}selected{% endif %}>Locked</option>
                                     </select>
@@ -137,10 +150,10 @@
                                 </form>
                             </td>
                             <td style="padding: 12px;">
-                                <a href="/admin/delete_user/{{ username }}" 
+                                <a href="javascript:void(0);" 
+                                   onclick="confirmCriticalAction('/admin/delete_user/{{ username }}', 'PERMANENTLY DELETE USER?')"
                                    class="action-link" 
-                                   style="color: var(--danger); font-size: 0.85rem;" 
-                                   onclick="return confirm('PERMANENTLY DELETE USER AND ALL THEIR APPOINTMENTS?')">Delete User</a>
+                                   style="color: var(--danger); font-size: 0.85rem; text-decoration: none; font-weight: bold; cursor: pointer;">Delete User</a>
                             </td>
                         </tr>
                         {% endfor %}
@@ -148,9 +161,48 @@
                 </table>
             </div>
         </div>
-
     </div>
 </div>
+
+<script>
+// For regular appointment deletion
+function confirmAction(url, titleText) {
+    Swal.fire({
+        title: titleText,
+        text: "This appointment will be removed from the system.",
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#6366f1',
+        cancelButtonColor: '#94a3b8',
+        confirmButtonText: 'Yes, remove it',
+        background: '#1e293b',
+        color: '#f8fafc'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            window.location.href = url;
+        }
+    })
+}
+
+// For permanent user deletion (Extra warning)
+function confirmCriticalAction(url, titleText) {
+    Swal.fire({
+        title: titleText,
+        text: "WARNING: This will delete the account and all associated history forever!",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#991b1b', // Darker Red for Critical
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'PERMANENTLY DELETE',
+        background: '#0f172a',
+        color: '#ffffff'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            window.location.href = url;
+        }
+    })
+}
+</script>
 
 </body>
 </html>

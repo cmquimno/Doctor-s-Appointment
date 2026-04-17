@@ -47,7 +47,11 @@ def register():
         appt_time = request.form.get("time", "")
         appt_type = request.form.get("type", "")
 
-        # Prevent empty fields manually
+        # MANUALLY PREVENTING ADMIN NAME HIJACKING
+        if username == admin_creds["username"].lower():
+            flash("Username reserved for administrators.", "error")
+            return render_template("register.html")
+
         if not all([username, password, name, address, age_val, appt_date, appt_time, appt_type]):
             flash("All fields are required.", "error")
             return render_template("register.html")
@@ -55,7 +59,7 @@ def register():
         try:
             age = int(age_val)
             if age < 1 or age > 120:
-                flash("Invalid Age! Please enter an age between 1 and 120.", "error")
+                flash("Invalid Age! Please enter between 1 and 120.", "error")
                 return render_template("register.html")
         except ValueError:
             flash("Age must be a whole number.", "error")
@@ -100,11 +104,13 @@ def login():
             flash("Please fill out all fields.", "error")
             return render_template("login.html")
 
+        # ADMIN LOGIN PRIORITY
         if username.lower() == admin_creds["username"].lower() and password == admin_creds["password"]:
             session.clear()
             session["admin"] = True
             return redirect(url_for("admin_panel"))
 
+        # PATIENT LOGIN
         username_lower = username.lower()
         if username_lower in users:
             user = users[username_lower]
@@ -146,9 +152,8 @@ def update_profile():
     new_address = request.form.get("address", "").strip()
     new_age_input = request.form.get("age", "").strip()
 
-    # Week 3: Prevent empty fields manually
     if not all([new_username, new_password, new_name, new_address, new_age_input]):
-        flash("Update failed: All fields must be filled.", "error")
+        flash("Update failed: Fields cannot be empty.", "error")
         return redirect(url_for("dashboard"))
 
     try:
@@ -160,42 +165,32 @@ def update_profile():
         flash("Invalid age format.", "error")
         return redirect(url_for("dashboard"))
 
-    if new_username != old_username and new_username in users:
-        flash("Username already taken.", "error")
+    if new_username != old_username and (new_username in users or new_username == admin_creds["username"].lower()):
+        flash("Username unavailable.", "error")
         return redirect(url_for("dashboard"))
 
-    # Update Data logic for renamed key
     user_data = users.pop(old_username)
-    user_data["password"] = new_password
-    user_data["name"] = new_name
-    user_data["address"] = new_address
-    user_data["age"] = new_age
+    user_data.update({"password": new_password, "name": new_name, "address": new_address, "age": new_age})
     
     users[new_username] = user_data
     session["username"] = new_username
-    
-    flash("Profile and credentials updated!", "success")
+    flash("Credentials updated!", "success")
     return redirect(url_for("dashboard"))
 
 @app.route("/book", methods=["POST"])
 def book_appointment():
     global appointment_id_counter
     if "username" not in session: return redirect(url_for("login"))
-    date = request.form.get("date", "").strip()
-    time = request.form.get("time", "").strip()
-    appt_type = request.form.get("type", "").strip()
+    date, time, appt_type = request.form.get("date"), request.form.get("time"), request.form.get("type")
 
-    if not date or not time or not appt_type:
-        flash("Booking failed: Please select date, time, and type.", "error")
+    if not all([date, time, appt_type]):
+        flash("Booking failed: Missing details.", "error")
         return redirect(url_for("dashboard"))
 
     new_appt = {
         "id": appointment_id_counter,
-        "date": date,
-        "time": time,
-        "type": appt_type,
-        "status": "Pending",
-        "admin_notes": ""
+        "date": date, "time": time, "type": appt_type,
+        "status": "Pending", "admin_notes": ""
     }
     users[session["username"]]["appointments"].append(new_appt)
     appointment_id_counter += 1
@@ -209,26 +204,19 @@ def edit_appointment(appt_id):
     appt = next((a for a in user_appts if a["id"] == appt_id), None)
     
     if request.method == "POST":
-        date = request.form.get("date", "").strip()
-        time = request.form.get("time", "").strip()
-        appt_type = request.form.get("type", "").strip()
-
-        if not date or not time or not appt_type:
-            flash("Update failed: Details cannot be empty.", "error")
+        date, time, appt_type = request.form.get("date"), request.form.get("time"), request.form.get("type")
+        if not all([date, time, appt_type]):
+            flash("Update failed.", "error")
             return render_template("edit_appointment.html", appt=appt)
         
-        appt["date"] = date
-        appt["time"] = time
-        appt["type"] = appt_type
+        appt.update({"date": date, "time": time, "type": appt_type})
         flash("Appointment updated!", "success")
         return redirect(url_for("dashboard"))
-    
     return render_template("edit_appointment.html", appt=appt)
 
 @app.route("/delete_appointment/<int:appt_id>")
 def delete_appointment(appt_id):
-    if "username" not in session and not session.get("admin"):
-        return redirect(url_for("login"))
+    if "username" not in session and not session.get("admin"): return redirect(url_for("login"))
     
     if session.get("admin"):
         for uname in users:
@@ -236,11 +224,10 @@ def delete_appointment(appt_id):
         flash(f"Appointment #{appt_id} deleted.", "success")
         return redirect(url_for("admin_panel"))
 
-    if "username" in session:
-        u_appts = users[session["username"]]["appointments"]
-        users[session["username"]]["appointments"] = [a for a in u_appts if a["id"] != appt_id]
-        flash("Appointment removed.", "success")
-        return redirect(url_for("dashboard"))
+    u_appts = users[session["username"]]["appointments"]
+    users[session["username"]]["appointments"] = [a for a in u_appts if a["id"] != appt_id]
+    flash("Appointment removed.", "success")
+    return redirect(url_for("dashboard"))
 
 # -------------------------
 # ADMIN ROUTES
@@ -261,6 +248,20 @@ def admin_panel():
             elif a["status"] == "Confirmed": stats["confirmed"] += 1
             
     return render_template("admin.html", users=filtered_users, stats=stats)
+
+# NEW: ROUTE FOR ADMIN NOTES
+@app.route("/admin/add_note/<username>/<int:appt_id>", methods=["POST"])
+def add_admin_note(username, appt_id):
+    if not session.get("admin"): return redirect(url_for("login"))
+    note_text = request.form.get("note", "").strip()
+    
+    if username in users:
+        for appt in users[username]["appointments"]:
+            if appt["id"] == appt_id:
+                appt["admin_notes"] = note_text
+                flash(f"Note updated for {username}.", "success")
+                break
+    return redirect(url_for("admin_panel"))
 
 @app.route("/approve/<username>/<int:appt_id>")
 def approve_appt(username, appt_id):
